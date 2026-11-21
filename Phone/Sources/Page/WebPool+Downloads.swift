@@ -142,11 +142,18 @@ extension WebPool {
 
     /// Download Linked File: the link's bytes through the tab's own store,
     /// the page where it is.
+    /// The file flies from where its link was held, when that is fresh.
     func downloadLinked(_ url: URL, from id: Tab.ID) {
-        guard let view = live[id], canInteract(id, in: view), allowsDownloadOf(url) else { return }
-        let page = committedURLs[id] ?? view.url
         let held = heldLink.flatMap { $0.tab == id && ProcessInfo.processInfo.systemUptime - $0.time < PageLinkMenu.heldFreshness ? $0.at : nil }
         heldLink = nil
+        startDownload(url, from: id, flyingFrom: held)
+    }
+
+    /// `flyingFrom`: where the disc lifts off, in the window; nil, the
+    /// downloads button only gives.
+    private func startDownload(_ url: URL, from id: Tab.ID, flyingFrom held: CGPoint?) {
+        guard let view = live[id], canInteract(id, in: view), allowsDownloadOf(url) else { return }
+        let page = committedURLs[id] ?? view.url
         view.startDownload(using: URLRequest(url: url)) { [weak self] download in
             self?.adopt(download, tab: id, page: page, from: held)
         }
@@ -174,10 +181,11 @@ extension WebPool {
 
     /// Download, for a page that is a picture, a sound or text: its address
     /// asked again as a linked file, through the tab's own store and cookies,
-    /// with the page and its history left where they are.
+    /// with the page and its history left where they are. No link was held
+    /// for it: a hold left on the page is its link's, not this file's.
     func downloadDocument(of id: Tab.ID) {
         guard documentDownloadable(id), let url = committedURLs[id] else { return }
-        downloadLinked(url, from: id)
+        startDownload(url, from: id, flyingFrom: nil)
     }
 
     func allowsDownloadOf(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
