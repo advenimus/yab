@@ -18,9 +18,11 @@ struct TabletDownloadsButton: View {
     private var question: DownloadAsk? { app.downloads.asking(isPrivate: isPrivate) }
     private var running: [DownloadEntry] { app.downloads.list(isPrivate: isPrivate).filter(\.isRunning) }
     /// The last file in, as the Mac's button keeps its icon: until the list
-    /// or the file opens.
+    /// or the file opens, with no timer (the Mac's Hoard `waiting`).
     private var waiting: DownloadEntry? {
-        app.downloads.waiting.flatMap(app.downloads.entry).flatMap { $0.isPrivate == isPrivate && $0.isDone ? $0 : nil }
+        guard let arrival = app.downloads.arrival, arrival.done, !arrival.seen,
+              let file = app.downloads.entry(arrival.id), file.isPrivate == isPrivate else { return nil }
+        return file
     }
 
     var body: some View {
