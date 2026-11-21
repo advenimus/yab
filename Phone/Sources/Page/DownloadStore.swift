@@ -86,6 +86,8 @@ final class DownloadStore {
         /// In the window.
         let from: CGPoint
         let name: String
+        /// Test states: stays this far along its arc, never landing.
+        var held: CGFloat? = nil
     }
 
     struct Control {
@@ -374,6 +376,11 @@ final class DownloadStore {
     }
 
     func pretend(ask: DownloadAsk) { asks = [ask] }
+
+    /// A file in the air, still at `held` of its way to the button.
+    func pretend(flight name: String, from: CGPoint, held: CGFloat) {
+        flights = [Flight(id: UUID(), from: from, name: name, held: held)]
+    }
 }
 
 extension DownloadStore {

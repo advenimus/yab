@@ -150,6 +150,7 @@ private struct TabletDownloadFlight: View {
 
     private func fly() {
         let id = flight.id, downloads = app.downloads
+        if let held = flight.held { hold(at: held); return }
         guard !Motion.disabled, !Motion.reduced else { downloads.landed(id); return }
         withAnimation(Motion.downloadLift.animation) { lifted = true } completion: {
             // Where it lands is asked once it has lifted off.
@@ -159,6 +160,23 @@ private struct TabletDownloadFlight: View {
             }
         }
     }
+
+    /// A held flight (a test state) stands still on its arc, once the
+    /// button it flies to has a place on screen.
+    private func hold(at held: CGFloat) {
+        lifted = true
+        travel = held
+        Task { @MainActor in
+            for _ in 0..<Self.landingTries {
+                if let frame = app.workspace.downloadsLandings.values.first {
+                    landing = CGPoint(x: frame.midX, y: frame.midY)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+    private static let landingTries = 40
 }
 
 /// Along the arc: down to a low button it rises first and falls in, up to

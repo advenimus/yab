@@ -56,6 +56,12 @@ extension StateCatalog {
             let first = seed(app, running: false)
             app.downloads.pretend(app.downloads.entries, arrived: first)
         },
+        NamedState("downloads.tablet.flight", "iPad: file thrown", "Download Linked File from mid-page: the dark disc with its white arrow halfway along its arc to the sidebar's downloads button, already shrinking.") { app in
+            app.workspace.preferences.sidebarShown = true
+            seed(app)
+            let size = app.workspace.windowSize
+            app.downloads.pretend(flight: "report-2026.pdf", from: CGPoint(x: size.width * 0.6, y: size.height * 0.45), held: 0.6)
+        },
         NamedState("downloads.ask", "First file from a site", "A glass card over the plate: the file, “host · 2.9 MB”, Cancel and Download; the page live.") { app in
             app.downloads.pretend(ask: DownloadAsk(id: UUID(), name: "report-2026.pdf", host: host(app), size: 2_900_000, isPrivate: false))
         },
