@@ -63,6 +63,8 @@ final class BrowserWorkspace {
     /// The iPad's downloads button in sight, by its id, in the window:
     /// where a file flies to (TabletDownloadFlights).
     @ObservationIgnored var downloadsLandings: [String: CGRect] = [:]
+    /// Counts Show Downloads: the downloads control on screen opens its list.
+    var downloadsShown = 0
     var windowSize = CGSize.zero
     var tabletControls = false
     var regularWidth = false
