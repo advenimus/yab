@@ -624,6 +624,94 @@ enum Metrics {
         static let sectionGap: CGFloat = 22
     }
 
+    // MARK: - iPad
+
+    enum Tablet {
+        static let sidebar: CGFloat = 264
+        static let sidebarMinimum: CGFloat = 220
+        static let sidebarMaximum: CGFloat = 360
+        static let toolbar: CGFloat = 44
+        /// The Mac's 36-point address band, centered in the 44-point row.
+        static let addressHeight: CGFloat = 36
+        static let rim: CGFloat = 8
+        static let paneBar: CGFloat = 44
+        static let row: CGFloat = 44
+        /// The Mac's row ground, inside the finger's row.
+        static let rowGround: CGFloat = 36
+        static let clearLine: CGFloat = 28
+        /// The spaces not in front, in the foot: the Mac's dimmed marks.
+        static let dimmedSpace: Double = 0.45
+        /// The Mac's two-finger paging (SpacePaging): the row at half the
+        /// travel, a 0.15 give past the ends, and a let-go speed (points a
+        /// second) that keeps going.
+        static let spacePull: CGFloat = 0.5
+        static let spaceGive: CGFloat = 0.15
+        static let spaceFling: CGFloat = 300
+        static let splitGap: CGFloat = 8
+        static let resizeTarget: CGFloat = 20
+        static let inset: CGFloat = 10
+        static let pin: CGFloat = 48
+        static let downloadsWidth: CGFloat = 340
+        static let downloadsHeight: CGFloat = 480
+        static let downloadsInset: CGFloat = 8
+        static let downloadDot: CGFloat = 7
+        static let downloadDotInset: CGFloat = 9
+        /// The Mac's Hoard: the badge's ring round the button's mark, the
+        /// disc a file is thrown as, how far it rises and how high it arcs.
+        static let downloadRing: CGFloat = 26
+        static let downloadRingLine: CGFloat = 2
+        static let downloadDisc: CGFloat = 24
+        static let downloadRise: CGFloat = 6
+        static let downloadArcHeight: CGFloat = 90
+        /// A button more than this far above where the file rose is a high
+        /// one: the file goes most of the way along, a little up, then up.
+        static let downloadHighButton: CGFloat = 40
+        static let downloadHighAlong: CGFloat = 0.7
+        static let downloadHighRise: CGFloat = 10
+        /// The button's mark: the last file's, else the downloads arrow.
+        static let downloadMark: CGFloat = 19
+        static let downloadIdleMark: CGFloat = 17
+        static let downloadRingTrack: Double = 0.15
+        static let downloadsTitleFont: CGFloat = 13
+        static let downloadsTitleInset: CGFloat = 6
+        static let downloadsTitleVertical: CGFloat = 10
+        /// The Mac's thrown file: near black, a white arrow, a teal glow.
+        static let downloadDiscFill = Color(red: 13 / 255, green: 26 / 255, blue: 20 / 255)
+        static let downloadDiscGlow = Color(red: 90 / 255, green: 190 / 255, blue: 170 / 255)
+        static let downloadDiscGlowOpacity: Double = 0.55
+        static let downloadDiscGlowRadius: CGFloat = 5
+
+        /// The disc's arrow, drawn on the Mac's 19-point grid and scaled to the disc.
+        enum DownloadArrow {
+            static let grid: CGFloat = 19
+            static let shaftTop = CGPoint(x: 9.5, y: 5)
+            static let shaftBottom = CGPoint(x: 9.5, y: 13.4)
+            static let headLeft = CGPoint(x: 6, y: 10.2)
+            static let headTip = CGPoint(x: 9.5, y: 13.6)
+            static let headRight = CGPoint(x: 13, y: 10.2)
+            static let line: CGFloat = 1.7
+        }
+        static let pinGap: CGFloat = 7
+        static let pinMinWidth: CGFloat = 47
+        static let pinMaxColumns = 4
+
+        /// The Mac's SideBar.pinColumns: as many as fit, four at most, then
+        /// only as many as keep the rows even, the row filling the width.
+        static func pinColumns(_ count: Int, width: CGFloat) -> Int {
+            guard count > 0 else { return 1 }
+            let fits = min(pinMaxColumns, max(1, Int((width + pinGap) / (pinMinWidth + pinGap))))
+            let rows = (count + fits - 1) / fits
+            return (count + rows - 1) / rows
+        }
+        static let pairInset: CGFloat = 4
+        static let pairGap: CGFloat = 4
+        static let pairRadius: CGFloat = 5
+        static let pairIcon: CGFloat = 15
+        static let pairPadding: CGFloat = 6
+        static let focusStroke: CGFloat = 1.5
+        static let focusColor = Color(red: 86 / 255, green: 125 / 255, blue: 168 / 255)
+    }
+
     // MARK: - outside Yab
 
     enum Island {

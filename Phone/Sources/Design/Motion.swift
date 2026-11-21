@@ -204,6 +204,25 @@ struct Motion: Sendable {
     /// The page behind coming back to its size.
     static let pageReturn = spring("pageReturn", response: 0.38)
 
+    // MARK: - iPad downloads
+
+    /// A file thrown at the iPad's downloads button (the Mac's HoardSkyView):
+    /// it lifts off where the link was held, grown from `downloadLiftScale`,
+    /// then flies its arc in, down to the badge's size from
+    /// `downloadShrinkFrom` of the way, gone from `downloadFadeFrom`.
+    static let downloadLift = Motion(name: "downloadLift", animation: .easeOut(duration: 0.11), duration: 0.11)
+    static let downloadLiftScale: CGFloat = 0.4
+    static let downloadArc = curve("downloadArc", 0.45, 0, 0.2, 1, 0.56)
+    static let downloadShrinkFrom: CGFloat = 0.55
+    static let downloadFadeFrom: CGFloat = 0.94
+    /// Each arrival, the button gives, as the Mac's does: out to this scale
+    /// on one spring, back on another.
+    static let downloadBump: CGFloat = 1.18
+    static let downloadBumpOut: TimeInterval = 0.1
+    static let downloadBumpBack: TimeInterval = 0.3
+    /// The last file's mark arriving on the button.
+    static let downloadMarkScale: CGFloat = 0.4
+
     // MARK: - running them
 
     /// Off in named-state launches (-YabNoAnim YES) and with Reduce Motion's
