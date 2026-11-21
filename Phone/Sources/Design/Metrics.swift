@@ -679,9 +679,7 @@ enum Metrics {
         static let downloadsTitleFont: CGFloat = 13
         static let downloadsTitleInset: CGFloat = 6
         static let downloadsTitleVertical: CGFloat = 10
-        /// The Mac's thrown file: near black, a white arrow, a teal glow.
-        static let downloadDiscFill = Color(red: 13 / 255, green: 26 / 255, blue: 20 / 255)
-        static let downloadDiscGlow = Color(red: 90 / 255, green: 190 / 255, blue: 170 / 255)
+        /// The thrown file's glow (its colors are Ink.downloadDisc*).
         static let downloadDiscGlowOpacity: Double = 0.55
         static let downloadDiscGlowRadius: CGFloat = 5
 
@@ -713,7 +711,6 @@ enum Metrics {
         static let pairIcon: CGFloat = 15
         static let pairPadding: CGFloat = 6
         static let focusStroke: CGFloat = 1.5
-        static let focusColor = Color(red: 86 / 255, green: 125 / 255, blue: 168 / 255)
     }
 
     // MARK: - outside Yab

@@ -193,7 +193,7 @@ struct TabletWorkspaceView: View {
                     .contentShape(Rectangle())
                     .clipShape(pageCorners(g))
                     .overlay {
-                        pageCorners(g).stroke(focused && plan.split ? Metrics.Tablet.focusColor : Ink.primary.opacity(0.1),
+                        pageCorners(g).stroke(focused && plan.split ? Ink.splitFocus : Ink.primary.opacity(0.1),
                                                     lineWidth: focused && plan.split ? Metrics.Tablet.focusStroke : 1)
                             .allowsHitTesting(false)
                     }

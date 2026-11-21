@@ -62,9 +62,10 @@ struct TabletBandPlan: Equatable {
         siteControls = focused && page
         splitMenu = chrome.split && focused && page
         let tabButtons = chrome.bandWorkspace && last
-        let leading = (sidebarDoor ? 1 : 0) + (navigation ? 3 : 0)
-        let fixed = (siteControls ? 1 : 0) + (splitMenu ? 1 : 0)
-        let spread = fixed + (chrome.split ? 1 : 0) + (tabButtons ? 2 + (downloads ? 1 : 0) : 0)
+        typealias M = Metrics.Tablet
+        let leading = (sidebarDoor ? 1 : 0) + (navigation ? M.bandNavigationDoors : 0)
+        let fixed = (siteControls ? M.bandSiteControlsDoors : 0) + (splitMenu ? 1 : 0)
+        let spread = fixed + (chrome.split ? 1 : 0) + (tabButtons ? M.bandTabButtonDoors + (downloads ? 1 : 0) : 0)
         let fits = door * CGFloat(leading + spread) + minimum <= room
         let trailing: Int
         if fits || !tabButtons && !splitMenu {
@@ -92,6 +93,13 @@ extension Metrics.Tablet {
     static let plate: CGFloat = 36
     static let plateRadius: CGFloat = 10
     static let plateFont: CGFloat = 12.5
+    /// The band's address, as the Mac's toolbar writes it.
+    static let bandAddressFont: CGFloat = 13
+    /// The band's doors by kind: Back, Forward and Reload; New Tab and All
+    /// Tabs (downloads beside them when shown); Site Controls.
+    static let bandNavigationDoors = 3
+    static let bandTabButtonDoors = 2
+    static let bandSiteControlsDoors = 1
     /// The Mac's tab bar: its row, a tab, a pin (Design.swift Density).
     static let strip: CGFloat = 46
     static let stripTab: CGFloat = 34
@@ -420,7 +428,7 @@ struct TabletPageBand: View {
             app.surfaces.openField(.address)
         } label: {
             Text(tab.map { $0.addressHost.isEmpty ? $0.address : $0.addressHost } ?? "Search or enter address")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: Metrics.Tablet.bandAddressFont, weight: .medium))
                 .foregroundStyle(focused ? Ink.primary : Ink.secondary)
                 .lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -48,8 +48,7 @@ struct TabletDownloadsButton: View {
             .keyframeAnimator(initialValue: CGFloat(1), trigger: app.downloads.bumps) { content, scale in
                 content.scaleEffect(scale)
             } keyframes: { _ in
-                SpringKeyframe(Motion.reduced ? 1 : Motion.downloadBump, duration: Motion.downloadBumpOut)
-                SpringKeyframe(1, duration: Motion.downloadBumpBack)
+                Motion.downloadBump.keyframes(reduced: Motion.reduced)
             }
             .animation(Motion.downloadAsk.current, value: waiting?.id)
             .contentShape(Rectangle())
@@ -140,7 +139,7 @@ private struct TabletDownloadFlight: View {
     var body: some View {
         let rise = CGPoint(x: flight.from.x, y: flight.from.y - M.downloadRise)
         TabletDownloadDisc()
-            .scaleEffect(lifted ? 1 : Motion.downloadLiftScale)
+            .scaleEffect(lifted ? 1 : Motion.DownloadFlight.liftScale)
             .opacity(lifted ? 1 : 0)
             .modifier(TabletFlightPose(start: rise, end: landing ?? rise, travel: travel,
                                        landingScale: M.downloadRing / M.downloadDisc, fadesWhereItRose: landing == nil))
@@ -184,7 +183,7 @@ private struct TabletFlightPose: ViewModifier, Animatable {
         let u = 1 - t
         let x = u * u * start.x + 2 * u * t * control.x + t * t * end.x
         let y = u * u * start.y + 2 * u * t * control.y + t * t * end.y
-        let shrinkFrom = Motion.downloadShrinkFrom, fadeFrom = Motion.downloadFadeFrom
+        let shrinkFrom = Motion.DownloadFlight.shrinkFrom, fadeFrom = Motion.DownloadFlight.fadeFrom
         let shrink = t < shrinkFrom ? 1 : 1 + (landingScale - 1) * (t - shrinkFrom) / (1 - shrinkFrom)
         let fade: CGFloat = fadesWhereItRose ? 1 - t : (t < fadeFrom ? 1 : 1 - (t - fadeFrom) / (1 - fadeFrom))
         return content
@@ -210,7 +209,7 @@ private struct TabletDownloadDisc: View {
         let k = side / Arrow.grid
         let at = { (point: CGPoint) in CGPoint(x: point.x * k, y: point.y * k) }
         Circle()
-            .fill(M.downloadDiscFill)
+            .fill(Ink.downloadDiscFill)
             .overlay {
                 Path { path in
                     path.move(to: at(Arrow.shaftTop))
@@ -222,7 +221,7 @@ private struct TabletDownloadDisc: View {
                 .stroke(.white, style: StrokeStyle(lineWidth: Arrow.line * k, lineCap: .round, lineJoin: .round))
             }
             .frame(width: side, height: side)
-            .shadow(color: M.downloadDiscGlow.opacity(M.downloadDiscGlowOpacity), radius: M.downloadDiscGlowRadius)
+            .shadow(color: Ink.downloadDiscGlow.opacity(M.downloadDiscGlowOpacity), radius: M.downloadDiscGlowRadius)
     }
 }
 
