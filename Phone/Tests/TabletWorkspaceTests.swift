@@ -67,6 +67,51 @@ final class TabletWorkspaceTests: XCTestCase {
         XCTAssertEqual(g.top, 24 + Metrics.Tablet.strip)
     }
 
+    /// The band's ends size to its pane: equal while there is room to keep
+    /// the site centered, each its own width when not, and the tab buttons
+    /// in one menu when even that leaves the address too little.
+    func testBandFitsANarrowSplitPane() {
+        let away = TabletChromePlan(strip: false, sidebarInView: false, addressBars: false, split: true)
+        let narrow = TabletBandPlan(chrome: away, width: 320, first: false, last: true, focused: true, downloads: true)
+        XCTAssertEqual(narrow.address, 96, "a 320-point pane keeps room for its address")
+        XCTAssertEqual(narrow.workspace, .menu, "+, All Tabs and downloads fold into one menu")
+        XCTAssertFalse(narrow.close, "the split menu holds Close Split")
+        XCTAssertEqual(narrow.leadingWidth, 108)
+        XCTAssertEqual(narrow.trailingWidth, 108)
+        let beside = TabletBandPlan(chrome: away, width: 320, first: true, last: false, focused: false, downloads: true)
+        XCTAssertTrue(beside.sidebarDoor)
+        XCTAssertEqual(beside.workspace, .none, "the tab buttons stand on the window's trailing pane only")
+        XCTAssertTrue(beside.close)
+        XCTAssertEqual(beside.leadingWidth, 144)
+        XCTAssertEqual(beside.trailingWidth, 36)
+        let medium = TabletBandPlan(chrome: away, width: 520, first: false, last: true, focused: true, downloads: true)
+        XCTAssertEqual(medium.workspace, .doors)
+        XCTAssertFalse(medium.centered)
+        XCTAssertEqual(medium.leadingWidth, 108)
+        XCTAssertEqual(medium.trailingWidth, 216)
+        let single = TabletChromePlan(strip: false, sidebarInView: false, addressBars: false)
+        let wide = TabletBandPlan(chrome: single, width: 1000, first: true, last: true, focused: true, downloads: true)
+        XCTAssertTrue(wide.centered)
+        XCTAssertEqual(wide.workspace, .doors)
+        XCTAssertEqual(wide.leadingWidth, 144)
+        XCTAssertEqual(wide.trailingWidth, 144)
+    }
+
+    /// No tab in the space, the sidebar away: the page area still gets a band
+    /// with the sidebar's door and New Tab.
+    func testEmptySpaceKeepsTheBandsDoors() {
+        let away = TabletChromePlan(strip: false, sidebarInView: false, addressBars: false)
+        XCTAssertEqual(away.pages([]), [.empty])
+        XCTAssertEqual(away.pages(["a"]), [.tab("a")])
+        let column = TabletChromePlan(strip: false, sidebarInView: true, addressBars: false)
+        XCTAssertEqual(column.pages([]), [], "the sidebar holds them")
+        let empty = TabletBandPlan(chrome: away, width: 1000, first: true, last: true, focused: false, downloads: false, page: false)
+        XCTAssertTrue(empty.sidebarDoor)
+        XCTAssertEqual(empty.workspace, .doors)
+        XCTAssertFalse(empty.navigation)
+        XCTAssertFalse(empty.siteControls)
+    }
+
     func testSidebarSpacesPageAsTheMacsDo() {
         XCTAssertEqual(TabletSidebar.paged(-100, index: 1, count: 3, width: 264), -50, "half the finger's travel")
         XCTAssertEqual(TabletSidebar.paged(-900, index: 1, count: 3, width: 264), -264, "a page at most")

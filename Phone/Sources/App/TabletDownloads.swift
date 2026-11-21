@@ -11,7 +11,6 @@ struct TabletDownloadsButton: View {
     let active: Bool
     let id: String
     @State private var open = false
-    @State private var frame = CGRect.zero
 
     private typealias M = Metrics.Tablet
     private var isPrivate: Bool { app.pageIsPrivate }
@@ -56,23 +55,11 @@ struct TabletDownloadsButton: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; land() }
-        .onChange(of: active, initial: true) { _, _ in land() }
-        .onDisappear { app.workspace.downloadsLandings[id] = nil }
         .accessibilityLabel("Downloads")
         .accessibilityValue(question != nil ? "Asking" : !running.isEmpty ? "Downloading" : waiting.map { "Downloaded \($0.name)" } ?? "")
         .accessibilityIdentifier(id)
-        .popover(isPresented: Binding(get: { active && open }, set: { open = $0 }), arrowEdge: .bottom) {
-            TabletDownloadsPanel().environment(app).presentationCompactAdaptation(.popover)
-        }
-        // A site's first file asks at once, from wherever the button is.
-        .onChange(of: question?.id, initial: true) { _, id in if id != nil { open = true } }
-        .onChange(of: active) { _, shown in open = shown && question != nil }
-        .onChange(of: open) { _, shown in if shown { app.downloads.seen() } }
+        .modifier(TabletDownloadsHost(active: active, id: id, open: $open))
     }
-
-    /// A file in the air lands on the button on screen.
-    private func land() { app.workspace.downloadsLandings[id] = active && !frame.isEmpty ? frame : nil }
 
     /// The Mac's badge: the progress round the mark, a track where it
     /// doesn't know the size yet.
@@ -86,6 +73,37 @@ struct TabletDownloadsButton: View {
         .frame(width: M.downloadRing, height: M.downloadRing)
         .accessibilityHidden(true)
     }
+}
+
+/// What makes a control the downloads' place: the list's popover, the
+/// first file's question at once, and where a thrown file lands. The
+/// button wears it, and so does the band's folded + menu in a narrow pane.
+struct TabletDownloadsHost: ViewModifier {
+    @Environment(AppModel.self) private var app
+    /// Only the control on screen presents, so two never stand at once.
+    let active: Bool
+    let id: String
+    @Binding var open: Bool
+    @State private var frame = CGRect.zero
+
+    private var question: DownloadAsk? { app.downloads.asking(isPrivate: app.pageIsPrivate) }
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; land() }
+            .onChange(of: active, initial: true) { _, _ in land() }
+            .onDisappear { app.workspace.downloadsLandings[id] = nil }
+            .popover(isPresented: Binding(get: { active && open }, set: { open = $0 }), arrowEdge: .bottom) {
+                TabletDownloadsPanel().environment(app).presentationCompactAdaptation(.popover)
+            }
+            // A site's first file asks at once, from wherever the button is.
+            .onChange(of: question?.id, initial: true) { _, id in if id != nil { open = true } }
+            .onChange(of: active) { _, shown in open = shown && question != nil }
+            .onChange(of: open) { _, shown in if shown { app.downloads.seen() } }
+    }
+
+    /// A file in the air lands on the control on screen.
+    private func land() { app.workspace.downloadsLandings[id] = active && !frame.isEmpty ? frame : nil }
 }
 
 /// Files thrown at the downloads button, as the Mac's are (HoardSkyView):

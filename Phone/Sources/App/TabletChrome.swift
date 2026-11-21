@@ -25,6 +25,62 @@ struct TabletChromePlan: Equatable {
     /// The band holds the sidebar's door and the tab buttons when neither
     /// the sidebar nor the tab bar is there to hold them.
     var bandWorkspace: Bool { !strip && !sidebarInView }
+
+    enum Page: Hashable { case tab(Tab.ID), empty }
+    /// The page area's panes. With no tab shown and nothing else holding the
+    /// sidebar's door and New Tab, an empty pane keeps a band for them.
+    func pages(_ ids: [Tab.ID]) -> [Page] {
+        ids.isEmpty && bandWorkspace ? [.empty] : ids.map(Page.tab)
+    }
+}
+
+/// What one pane's band holds and how wide its ends are. The ends are equal,
+/// keeping the site centered, only while the pane has room for that; then
+/// each end takes its own width; then the tab buttons fold into one menu and
+/// Close Split into the split's menu, so the address always keeps its room.
+struct TabletBandPlan: Equatable {
+    enum Workspace: Equatable { case none, doors, menu }
+    let sidebarDoor: Bool
+    let navigation: Bool
+    let siteControls: Bool
+    let splitMenu: Bool
+    let close: Bool
+    let workspace: Workspace
+    let centered: Bool
+    let leadingWidth: CGFloat
+    let trailingWidth: CGFloat
+    let address: CGFloat
+
+    /// `first` and `last` place the pane at the window's leading and trailing
+    /// edges: the sidebar's door stands on the first, the tab buttons on the last.
+    init(chrome: TabletChromePlan, width: CGFloat, first: Bool, last: Bool, focused: Bool, downloads: Bool, page: Bool = true) {
+        let door = Metrics.Tablet.door
+        let room = width - Metrics.Tablet.bandInset * 2
+        let minimum = Metrics.Tablet.bandAddressMinimum
+        sidebarDoor = chrome.bandWorkspace && first
+        navigation = chrome.bandNav && page
+        siteControls = focused && page
+        splitMenu = chrome.split && focused && page
+        let tabButtons = chrome.bandWorkspace && last
+        let leading = (sidebarDoor ? 1 : 0) + (navigation ? 3 : 0)
+        let fixed = (siteControls ? 1 : 0) + (splitMenu ? 1 : 0)
+        let spread = fixed + (chrome.split ? 1 : 0) + (tabButtons ? 2 + (downloads ? 1 : 0) : 0)
+        let fits = door * CGFloat(leading + spread) + minimum <= room
+        let trailing: Int
+        if fits || !tabButtons && !splitMenu {
+            close = chrome.split
+            workspace = tabButtons ? .doors : .none
+            trailing = spread
+        } else {
+            close = chrome.split && !splitMenu
+            workspace = tabButtons ? .menu : .none
+            trailing = fixed + (close ? 1 : 0) + (tabButtons ? 1 : 0)
+        }
+        centered = door * CGFloat(max(leading, trailing)) * 2 + minimum <= room
+        leadingWidth = door * CGFloat(centered ? max(leading, trailing) : leading)
+        trailingWidth = door * CGFloat(centered ? max(leading, trailing) : trailing)
+        address = max(0, room - leadingWidth - trailingWidth)
+    }
 }
 
 extension Metrics.Tablet {
@@ -261,6 +317,11 @@ struct TabletNewTabMenu: View {
     @Environment(AppModel.self) private var app
     let id: String
     var spaces: (() -> Void)? = nil
+    /// In a narrow band, the tab buttons' one door: All Tabs and the
+    /// downloads (their list and question too) are in its menu.
+    var folded = false
+    @State private var downloadsOpen = false
+    private var downloads: Bool { folded && app.showsToolbarDownloads(sidebarShown: false) }
     var body: some View {
         Menu {
             Button { app.openNewTab() } label: { Label("New Tab", image: MacGlyph.yabTabPlus.rawValue) }
@@ -269,6 +330,10 @@ struct TabletNewTabMenu: View {
                 .accessibilityIdentifier("tablet.menu.newPrivateTab")
             Button { TabStack.of(app).openGallery() } label: { Label("All Tabs", image: MacGlyph.yabTabs.rawValue) }
                 .accessibilityIdentifier("tablet.menu.allTabs")
+            if downloads {
+                Button { downloadsOpen = true } label: { Label("Downloads", image: MacGlyph.yabDownload.rawValue) }
+                    .accessibilityIdentifier("tablet.menu.downloads")
+            }
             if app.workspace.canSplit, !app.pageIsPrivate, app.browser.tab != nil, app.browser.tab?.isMail != true {
                 Divider()
                 Button("Split View") { app.newTabBeside() }
@@ -295,52 +360,34 @@ struct TabletNewTabMenu: View {
         .buttonStyle(.plain)
         .accessibilityLabel("New Tab")
         .accessibilityIdentifier(id)
+        .modifier(TabletDownloadsHost(active: downloads, id: id + ".downloads", open: $downloadsOpen))
     }
 }
 
 /// The address band over a page card (Show Address Bar on, the sidebar
-/// away, or the tab bar): the site in the middle, its controls at the ends.
-/// In a split, one over each pane, the focused one in full.
+/// away, or the tab bar): the site in the middle, its controls at the ends,
+/// as TabletBandPlan places them. In a split, one over each pane, the
+/// focused one in full. With no tab shown, the band keeps the sidebar's
+/// door and the tab buttons, and its middle opens a new tab.
 struct TabletPageBand: View {
     @Environment(AppModel.self) private var app
-    let tab: Tab
-    let plan: TabletChromePlan
-    let split: Bool
-    private var focused: Bool { app.browser.tab?.id == tab.id }
-    private var leading: Bool { !split || tab.id == app.workspace.first }
-    private var side: CGFloat {
-        // Both ends as wide as the wider, so the site stays centered.
-        let leading = (plan.bandWorkspace ? 1 : 0) + (plan.bandNav ? 3 : 0)
-        let trailing = 1 + (split ? 2 : 0) + (plan.bandWorkspace ? 2 + (app.showsToolbarDownloads(sidebarShown: false) ? 1 : 0) : 0)
-        return Metrics.Tablet.door * CGFloat(max(leading, trailing))
-    }
+    let tab: Tab?
+    let band: TabletBandPlan
+    private var focused: Bool { tab != nil && app.browser.tab?.id == tab?.id }
+    private var name: String { tab?.id ?? "empty" }
 
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 0) {
-                // One door, at the window's leading edge: on the first page of a split.
-                if plan.bandWorkspace, leading { TabletSidebarDoor() }
-                if plan.bandNav { TabletNavigationDoors(tab: tab) }
+                if band.sidebarDoor { TabletSidebarDoor() }
+                if band.navigation, let tab { TabletNavigationDoors(tab: tab) }
             }
-            .frame(width: side, alignment: .leading)
-            Button {
-                if !focused { app.browser.select(tab.id); _ = app.pages.activate(tab) }
-                app.surfaces.openField(.address)
-            } label: {
-                Text(tab.addressHost.isEmpty ? tab.address : tab.addressHost)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(focused ? Ink.primary : Ink.secondary)
-                    .lineLimit(1).truncationMode(.middle)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Search or enter address").accessibilityValue(tab.address)
-            .accessibilityIdentifier(focused ? "tablet.address" : "tablet.address.\(tab.id)")
+            .frame(width: band.leadingWidth, alignment: .leading)
+            address
             HStack(spacing: 0) {
-                if focused { TabletSiteControlsDoor() }
-                if split && focused { splitMenu }
-                if split {
+                if band.siteControls { TabletSiteControlsDoor() }
+                if band.splitMenu { splitMenu }
+                if band.close, let tab {
                     Button { app.closeWorkspacePage(tab.id) } label: {
                         Glyph(.crossSmall, size: 15).frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
                             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
@@ -349,17 +396,39 @@ struct TabletPageBand: View {
                     .buttonStyle(TabletDoorPress())
                     .accessibilityLabel("Close Split").accessibilityIdentifier("tablet.close.\(tab.id)")
                 }
-                if plan.bandWorkspace && focused { TabletWorkspaceDoors() }
+                switch band.workspace {
+                case .doors: TabletWorkspaceDoors()
+                case .menu: TabletNewTabMenu(id: "tablet.newTab", folded: true)
+                case .none: EmptyView()
+                }
             }
-            .frame(width: side, alignment: .trailing)
+            .frame(width: band.trailingWidth, alignment: .trailing)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Metrics.Tablet.bandInset)
         .frame(height: Metrics.Tablet.paneBar)
         .background(Ink.surface.opacity(0.92))
         .overlay(alignment: .bottom) { Rectangle().fill(Ink.primary.opacity(0.08)).frame(height: 1) }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tablet.addressBar.\(tab.id)")
+        .accessibilityIdentifier("tablet.addressBar.\(name)")
         .accessibilityValue(focused ? "active" : "inactive")
+    }
+
+    private var address: some View {
+        Button {
+            guard let tab else { app.openNewTab(); return }
+            if !focused { app.browser.select(tab.id); _ = app.pages.activate(tab) }
+            app.surfaces.openField(.address)
+        } label: {
+            Text(tab.map { $0.addressHost.isEmpty ? $0.address : $0.addressHost } ?? "Search or enter address")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(focused ? Ink.primary : Ink.secondary)
+                .lineLimit(1).truncationMode(.middle)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Search or enter address").accessibilityValue(tab?.address ?? "")
+        .accessibilityIdentifier(focused ? "tablet.address" : "tablet.address.\(name)")
     }
 }
 
@@ -369,7 +438,7 @@ extension TabletPageBand {
         Menu {
             Button("Split View") { app.newTabBeside() }
             Button("Separate Split View") { app.workspace.fullSpread() }
-            Button("Close Split") { app.closeWorkspacePage(tab.id) }
+            Button("Close Split") { if let tab { app.closeWorkspacePage(tab.id) } }
         } label: {
             TabletGlyph("TabletSplitView", size: 16)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)

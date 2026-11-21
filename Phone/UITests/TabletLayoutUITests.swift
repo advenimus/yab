@@ -216,4 +216,45 @@ final class TabletLayoutUITests: XCTestCase {
             try picture("10-back-swipe-" + id)
         }
     }
+
+    /// The narrowest split pane, the sidebar away: the address keeps its
+    /// room, and New Tab stays a tap away in the band's one menu.
+    func testNarrowSplitPaneKeepsItsAddressAndControls() throws {
+        launch("tablet.split.narrow")
+        let address = app.buttons["tablet.address"]
+        let newTab = app.buttons["tablet.newTab"]
+        let site = app.buttons["tablet.siteControls"]
+        XCTAssertTrue(newTab.waitForExistence(timeout: 10))
+        try picture("16-narrow-split")
+        XCTAssertGreaterThanOrEqual(address.frame.width, 90, "the address keeps room in a 320-point pane")
+        XCTAssertTrue(address.isHittable)
+        XCTAssertTrue(newTab.isHittable)
+        XCTAssertTrue(site.isHittable)
+        XCTAssertFalse(address.frame.intersects(newTab.frame))
+        XCTAssertFalse(address.frame.intersects(site.frame))
+        XCTAssertTrue(app.frame.contains(newTab.frame))
+        XCTAssertTrue(app.buttons["tablet.sidebar"].isHittable, "the first pane keeps the sidebar's door")
+        newTab.tap()
+        XCTAssertTrue(app.textFields["field.input"].waitForExistence(timeout: 10))
+    }
+
+    /// A space with no tab and the sidebar away still offers New Tab and
+    /// the sidebar's door.
+    func testEmptySpaceKeepsNewTabAndTheSidebarDoor() throws {
+        XCTAssertTrue(Atlas.launch(app, state: "tablet.empty", ready: ready))
+        let door = app.buttons["tablet.sidebar"]
+        let newTab = app.buttons["tablet.newTab"]
+        let shown = door.waitForExistence(timeout: 15) && newTab.waitForExistence(timeout: 5)
+        try picture("17-empty-space")
+        XCTAssertTrue(shown)
+        XCTAssertTrue(door.isHittable)
+        XCTAssertTrue(newTab.isHittable)
+        newTab.tap()
+        XCTAssertTrue(app.textFields["field.input"].waitForExistence(timeout: 10))
+        app.buttons["field.close"].tap()
+        XCTAssertTrue(wait { !self.app.textFields["field.input"].exists })
+        door.tap()
+        XCTAssertTrue(wait { door.value as? String == "shown" })
+        try picture("18-empty-space-sidebar")
+    }
 }

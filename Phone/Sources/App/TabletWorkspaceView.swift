@@ -165,16 +165,21 @@ struct TabletWorkspaceView: View {
         let chrome = self.plan(g)
         let paneBars = chrome.band
         let ids = plan.split ? [app.workspace.first, app.workspace.second].compactMap { $0 } : [app.browser.tab?.id].compactMap { $0 }
+        let downloads = app.showsToolbarDownloads(sidebarShown: false)
         return ZStack(alignment: .topLeading) {
             // In the page's own corners: square, it stood white past a round screen's.
             Ink.ground.clipShape(pageCorners(g))
-            ForEach(ids, id: \.self) { id in
-                if let tab = app.browser.tab(id) {
+            ForEach(chrome.pages(ids.filter { app.browser.tab($0) != nil }), id: \.self) { page in
+                if case .tab(let id) = page, let tab = app.browser.tab(id) {
                     let second = plan.split && id == app.workspace.second
                     let frame = plan.pane(second)
                     let focused = id == app.browser.tab?.id
                     VStack(spacing: 0) {
-                        if paneBars { TabletPageBand(tab: tab, plan: chrome, split: plan.split) }
+                        if paneBars {
+                            TabletPageBand(tab: tab, band: TabletBandPlan(chrome: chrome, width: frame.width, first: !second,
+                                                                          last: !plan.split || second, focused: focused,
+                                                                          downloads: downloads))
+                        }
                         ZStack {
                             if focused { BackRevealLayer() }
                             TabletDocumentView(tab: tab, app: app, interactive: !covered && !gallery)
@@ -194,6 +199,11 @@ struct TabletWorkspaceView: View {
                     }
                     .offset(x: frame.minX, y: frame.minY)
                     .accessibilityElement(children: .contain).accessibilityIdentifier("tablet.pane.\(id)")
+                } else if page == .empty {
+                    TabletPageBand(tab: nil, band: TabletBandPlan(chrome: chrome, width: g.page.width, first: true, last: true,
+                                                                  focused: false, downloads: downloads, page: false))
+                        .frame(width: g.page.width)
+                        .clipShape(pageCorners(g))
                 }
             }
             if plan.split {

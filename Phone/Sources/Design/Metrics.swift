@@ -635,6 +635,10 @@ enum Metrics {
         static let addressHeight: CGFloat = 36
         static let rim: CGFloat = 8
         static let paneBar: CGFloat = 44
+        /// The page band's ends stand this far in from the pane's edges.
+        static let bandInset: CGFloat = 4
+        /// The least the band leaves its address: a short host at 13 points.
+        static let bandAddressMinimum: CGFloat = 96
         static let row: CGFloat = 44
         /// The Mac's row ground, inside the finger's row.
         static let rowGround: CGFloat = 36
