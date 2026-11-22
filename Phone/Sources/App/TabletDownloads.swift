@@ -91,7 +91,7 @@ struct TabletDownloadsHost: ViewModifier {
         content
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; land() }
             .onChange(of: active, initial: true) { _, _ in land() }
-            .onDisappear { app.workspace.downloadsLandings[id] = nil }
+            .onDisappear { publish(nil) }
             .popover(isPresented: Binding(get: { active && open }, set: { open = $0 }), arrowEdge: .bottom) {
                 TabletDownloadsPanel().environment(app).presentationCompactAdaptation(.popover)
             }
@@ -103,7 +103,12 @@ struct TabletDownloadsHost: ViewModifier {
     }
 
     /// A file in the air lands on the control on screen.
-    private func land() { app.workspace.downloadsLandings[id] = active && !frame.isEmpty ? frame : nil }
+    private func land() { publish(active && !frame.isEmpty ? frame : nil) }
+
+    /// Written only when it moves: a flight on its way watches it.
+    private func publish(_ landing: CGRect?) {
+        if app.workspace.downloadsLandings[id] != landing { app.workspace.downloadsLandings[id] = landing }
+    }
 }
 
 /// Files thrown at the downloads button, as the Mac's are (HoardSkyView):
@@ -146,6 +151,16 @@ private struct TabletDownloadFlight: View {
                                        landingScale: M.downloadRing / M.downloadDisc, fadesWhereItRose: landing == nil))
             .offset(y: lifted ? 0 : M.downloadRise)
             .onAppear(perform: fly)
+            // A held flight (a test state) stands still on its arc, aimed at
+            // the button as soon as the button has a place on screen.
+            .onChange(of: target, initial: true) { _, target in
+                if flight.held != nil, landing == nil { landing = target }
+            }
+    }
+
+    /// The middle of the downloads control on screen, where a file lands.
+    private var target: CGPoint? {
+        app.workspace.downloadsLandings.values.first.map { CGPoint(x: $0.midX, y: $0.midY) }
     }
 
     private func fly() {
@@ -154,29 +169,17 @@ private struct TabletDownloadFlight: View {
         guard !Motion.disabled, !Motion.reduced else { downloads.landed(id); return }
         withAnimation(Motion.downloadLift.animation) { lifted = true } completion: {
             // Where it lands is asked once it has lifted off.
-            landing = app.workspace.downloadsLandings.values.first.map { CGPoint(x: $0.midX, y: $0.midY) }
+            landing = target
             withAnimation(Motion.downloadArc.animation) { travel = 1 } completion: {
                 downloads.landed(id)
             }
         }
     }
 
-    /// A held flight (a test state) stands still on its arc, once the
-    /// button it flies to has a place on screen.
     private func hold(at held: CGFloat) {
         lifted = true
         travel = held
-        Task { @MainActor in
-            for _ in 0..<Self.landingTries {
-                if let frame = app.workspace.downloadsLandings.values.first {
-                    landing = CGPoint(x: frame.midX, y: frame.midY)
-                    return
-                }
-                try? await Task.sleep(for: .milliseconds(50))
-            }
-        }
     }
-    private static let landingTries = 40
 }
 
 /// Along the arc: down to a low button it rises first and falls in, up to
