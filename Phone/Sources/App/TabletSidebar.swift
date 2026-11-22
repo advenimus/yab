@@ -98,8 +98,7 @@ struct TabletSidebar: View {
                                 mark(tab, size: 24).frame(maxWidth: .infinity).frame(height: Metrics.Tablet.pin)
                                     .background(Ink.surface.opacity(tab.id == space.current ? 0.95 : 0.5),
                                                 in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                                    .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                                    .hoverEffect(.highlight)
+                                    .tabletHover()
                             }
                             .buttonStyle(.plain).accessibilityLabel(tab.short)
                             .accessibilityIdentifier("tablet.pin.\(tab.id)")
@@ -157,8 +156,7 @@ struct TabletSidebar: View {
             .frame(height: Metrics.Tablet.rowGround)
             .background(Ink.surface.opacity(current ? 0.85 : 0),
                         in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .hoverEffect(.highlight)
+            .tabletHover()
             .padding(.leading, CGFloat(depth) * 16)
             .frame(minHeight: Metrics.Tablet.row)
             .contentShape(Rectangle())
@@ -269,8 +267,7 @@ struct TabletSidebar: View {
             .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
             .background(Ink.surface.opacity(current ? 0.8 : 0),
                         in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .hoverEffect(.highlight)
+            .tabletHover()
             .frame(width: Metrics.touch, height: Metrics.touch)
             .contentShape(Rectangle())
         }

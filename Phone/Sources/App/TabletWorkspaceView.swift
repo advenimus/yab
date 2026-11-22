@@ -374,17 +374,22 @@ struct TabletSiteControls: View {
     /// Downloaded Here, or every file: the phone's Downloads page in the popover.
     private var downloads: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Button { app.pageMenu.page = .site } label: {
-                HStack(spacing: 8) {
-                    Glyph(mac: .yabBack, size: 14)
-                    Text("Site Controls").font(.system(size: 12.5, weight: .medium))
-                    Spacer(minLength: 0)
-                }.frame(minHeight: Metrics.touch).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).padding(.horizontal, 6).accessibilityIdentifier("site.downloads.back")
+            back("site.downloads.back").padding(.horizontal, 6)
             DownloadsBody(ink: PageMenuInk(dark: app.pageIsPrivate || scheme == .dark),
                           host: app.pageMenu.downloadsHost, isPrivate: app.pageIsPrivate)
         }
+    }
+
+    /// ‹ Site Controls, over a page one step deeper (downloads, the certificate).
+    private func back(_ id: String) -> some View {
+        Button { app.pageMenu.page = .site } label: {
+            HStack(spacing: 8) {
+                Glyph(mac: .yabBack, size: 14)
+                Text("Site Controls").font(.system(size: 12.5, weight: .medium))
+                Spacer(minLength: 0)
+            }.frame(minHeight: Metrics.touch).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityIdentifier(id)
     }
 
     private func row(_ title: String, subtitle: String, asset: String, on: Bool = false) -> some View {
@@ -422,14 +427,7 @@ struct TabletSiteControls: View {
     private func certificate(_ tab: Tab) -> some View {
         let connection = app.pages.connection(tab.id, fallback: tab.navigationURL)
         return VStack(alignment: .leading, spacing: 8) {
-            Button { app.pageMenu.page = .site } label: {
-                HStack(spacing: 8) {
-                    Glyph(mac: .yabBack, size: 14)
-                    Text("Site Controls").font(.system(size: 12.5, weight: .medium))
-                    Spacer(minLength: 0)
-                }.frame(minHeight: Metrics.touch).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).accessibilityIdentifier("site.certificate.back")
+            back("site.certificate.back")
             Text("The connection to \(app.siteHost(of: tab)) is encrypted, and its certificate is valid.")
                 .font(.system(size: 12.5)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {

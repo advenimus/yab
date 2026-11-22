@@ -128,13 +128,20 @@ struct TabletDoor: View {
         Button(action: action) {
             mark.renderingMode(.template).resizable().scaledToFit().frame(width: size, height: size)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
-                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                .hoverEffect(.highlight)
+                .tabletHover()
                 .contentShape(Rectangle())
         }
         .buttonStyle(TabletDoorPress())
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
+    }
+}
+
+extension View {
+    /// A pointer over an iPad control lights the door's rounded square.
+    func tabletHover() -> some View {
+        contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
+            .hoverEffect(.highlight)
     }
 }
 
@@ -359,8 +366,7 @@ struct TabletNewTabMenu: View {
         } label: {
             Glyph(.plusMedium, size: 17)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
-                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                .hoverEffect(.highlight)
+                .tabletHover()
                 .contentShape(Rectangle())
         } primaryAction: {
             app.openNewTab()
@@ -398,8 +404,7 @@ struct TabletPageBand: View {
                 if band.close, let tab {
                     Button { app.closeWorkspacePage(tab.id) } label: {
                         Glyph(.crossSmall, size: 15).frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
-                            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                            .hoverEffect(.highlight).contentShape(Rectangle())
+                            .tabletHover().contentShape(Rectangle())
                     }
                     .buttonStyle(TabletDoorPress())
                     .accessibilityLabel("Close Split").accessibilityIdentifier("tablet.close.\(tab.id)")
@@ -450,8 +455,7 @@ extension TabletPageBand {
         } label: {
             TabletGlyph("TabletSplitView", size: 16)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
-                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                .hoverEffect(.highlight)
+                .tabletHover()
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -532,8 +536,7 @@ struct TabletTabStrip: View {
                 .frame(width: Metrics.Tablet.stripPin, height: Metrics.Tablet.stripTab)
                 .background(Ink.primary.opacity(tab.id == space.current ? 0.09 : 0.04),
                             in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-                .hoverEffect(.highlight)
+                .tabletHover()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tab.short)
@@ -554,8 +557,7 @@ struct TabletTabStrip: View {
             .padding(.horizontal, 10)
             .frame(width: Metrics.Tablet.stripTabWidth, height: Metrics.Tablet.stripTab)
             .background(Ink.primary.opacity(current ? 0.09 : 0), in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
-            .hoverEffect(.highlight)
+            .tabletHover()
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
