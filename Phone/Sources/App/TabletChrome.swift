@@ -342,7 +342,7 @@ struct TabletNewTabMenu: View {
                 Button { downloadsOpen = true } label: { Label("Downloads", image: MacGlyph.yabDownload.rawValue) }
                     .accessibilityIdentifier("tablet.menu.downloads")
             }
-            if app.workspace.canSplit, !app.pageIsPrivate, app.browser.tab != nil, app.browser.tab?.isMail != true {
+            if app.splitRowsShown {
                 Divider()
                 Button("Split View") { app.newTabBeside() }
                     .accessibilityIdentifier("tablet.menu.splitView")
