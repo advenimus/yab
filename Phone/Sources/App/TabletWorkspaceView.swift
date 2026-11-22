@@ -53,16 +53,8 @@ struct TabletWorkspaceView: View {
     private var preferences: TabletLayoutPreferences { app.workspace.preferences }
     /// A chat's column stands beside the workspace, as the phone's wide
     /// layout and the Mac's chat panel do, never over its toolbar or page.
-    private var conversation: CGFloat {
-        TabletWorkspaceGeometry.conversation(in: size, expanded: app.workspace.expanded,
-                                             chat: app.chatSheet.shown && !app.field.shown)
-    }
-    private var geometry: TabletWorkspaceGeometry {
-        TabletWorkspaceGeometry(size: CGSize(width: size.width - conversation, height: size.height), statusBar: SettingsLayer.statusBar,
-                                sidebar: preferences.sidebarShown, framed: preferences.framed,
-                                sidebarExtent: preferences.sidebarWidth, paired: app.workspace.paired,
-                                strip: !preferences.tabsInSidebar)
-    }
+    private var conversation: CGFloat { app.tabletConversation(in: size) }
+    private var geometry: TabletWorkspaceGeometry { app.tabletGeometry(in: size) }
     private func plan(_ g: TabletWorkspaceGeometry) -> TabletChromePlan {
         TabletChromePlan(strip: g.strip, sidebarInView: g.sidebarWidth > 0, addressBars: preferences.addressBars,
                          split: layout(g).split)
@@ -456,6 +448,21 @@ extension SiteSettings.Permission {
 }
 
 extension AppModel {
+    /// The chat's column beside the workspace, its width.
+    func tabletConversation(in size: CGSize) -> CGFloat {
+        TabletWorkspaceGeometry.conversation(in: size, expanded: workspace.expanded, chat: chatSheet.shown && !field.shown)
+    }
+
+    /// The iPad workspace in a window this size: what TabletWorkspaceView
+    /// lays out, and what the field's commands read to know what is on screen.
+    func tabletGeometry(in size: CGSize) -> TabletWorkspaceGeometry {
+        let preferences = workspace.preferences
+        return TabletWorkspaceGeometry(size: CGSize(width: size.width - tabletConversation(in: size), height: size.height),
+                                       statusBar: SettingsLayer.statusBar, sidebar: preferences.sidebarShown,
+                                       framed: preferences.framed, sidebarExtent: preferences.sidebarWidth,
+                                       paired: workspace.paired, strip: !preferences.tabsInSidebar)
+    }
+
     /// The Mac's rule: the toolbar's downloads button only from the first
     /// file, and only while the sidebar's foot, which always has one, is away.
     func showsToolbarDownloads(sidebarShown: Bool) -> Bool {

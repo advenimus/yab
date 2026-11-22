@@ -93,10 +93,13 @@ extension AppModel {
 
     /// A downloads list to open: on iPad a downloads button on screen (the
     /// sidebar's foot, the tab bar, or the band's while it has something to
-    /// show); on iPhone the plate's Downloads page, which needs a page.
+    /// show); on iPhone the plate's Downloads page, which needs a page. The
+    /// sidebar is the one the window lays out: a narrow one hides it while
+    /// its switch stays on.
     var downloadsInReach: Bool {
         guard workspace.tabletControls else { return browser.tab != nil }
-        return workspace.sidebarShown || !workspace.preferences.tabsInSidebar || showsToolbarDownloads(sidebarShown: false)
+        let g = tabletGeometry(in: workspace.windowSize)
+        return g.sidebarWidth > 0 || g.strip || showsToolbarDownloads(sidebarShown: false)
     }
 
     /// A private field runs nothing that leaves Private or shows what it
