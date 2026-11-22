@@ -15,11 +15,11 @@ struct TabletChromePlan: Equatable {
     var split = false
 
     /// The address as a plate in the sidebar, under its header.
-    var plate: Bool { sidebarInView && !addressBars && !split }
+    var addressPlate: Bool { sidebarInView && !addressBars && !split }
     /// Back, Forward and Reload in the sidebar's header, beside its door.
-    var headerNav: Bool { plate }
+    var headerNav: Bool { addressPlate }
     /// The address as a band across the top of the page card.
-    var band: Bool { !plate }
+    var band: Bool { !addressPlate }
     /// The band holds Back, Forward and Reload, unless the tab bar has them.
     var bandNav: Bool { band && !strip }
     /// The band holds the sidebar's door and the tab buttons when neither
@@ -86,7 +86,7 @@ struct TabletBandPlan: Equatable {
 
 /// A door of the Mac's chrome: a mark on a plate that shows under a
 /// pointer or a press, a finger's target around it.
-struct TabletDoor: View {
+struct TabletChromeButton: View {
     let title: String
     let mark: Image
     let id: String
@@ -107,7 +107,7 @@ struct TabletDoor: View {
                 .tabletHover()
                 .contentShape(Rectangle())
         }
-        .buttonStyle(TabletDoorPress())
+        .buttonStyle(TabletChromeButtonPress())
         .accessibilityLabel(title)
         .accessibilityIdentifier(id)
     }
@@ -122,7 +122,7 @@ extension View {
 }
 
 /// The Mac's door under a finger: its plate, briefly.
-struct TabletDoorPress: ButtonStyle {
+struct TabletChromeButtonPress: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -148,11 +148,11 @@ struct TabletNavigationDoors: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            TabletDoor("Back", mac: .yabBack, id: id("tablet.back")) { act { app.goBack() } }
+            TabletChromeButton("Back", mac: .yabBack, id: id("tablet.back")) { act { app.goBack() } }
                 .disabled(!canGoBack)
-            TabletDoor("Forward", mac: .yabForward, id: id("tablet.forward")) { act { app.pageMenuForward() } }
+            TabletChromeButton("Forward", mac: .yabForward, id: id("tablet.forward")) { act { app.pageMenuForward() } }
                 .disabled(!state.canGoForward)
-            TabletDoor(state.isLoading ? "Stop" : "Reload", mac: state.isLoading ? .yabStop : .yabReload, id: id("tablet.reload"), size: Metrics.Tablet.reloadMark) {
+            TabletChromeButton(state.isLoading ? "Stop" : "Reload", mac: state.isLoading ? .yabStop : .yabReload, id: id("tablet.reload"), size: Metrics.Tablet.reloadMark) {
                 guard let target else { return }
                 if state.isLoading { app.pages.stop(target.id) } else { app.pages.reload(target.id) }
             }
@@ -182,7 +182,7 @@ struct TabletSidebarDoor: View {
     @Environment(AppModel.self) private var app
     private var preferences: TabletLayoutPreferences { app.workspace.preferences }
     var body: some View {
-        TabletDoor("Sidebar", asset: "TabletSidebar", id: "tablet.sidebar", size: Metrics.Tablet.sidebarMark) {
+        TabletChromeButton("Sidebar", asset: "TabletSidebar", id: "tablet.sidebar", size: Metrics.Tablet.sidebarMark) {
             if !preferences.tabsInSidebar {
                 preferences.tabsInSidebar = true
                 preferences.sidebarShown = true
@@ -230,7 +230,7 @@ struct TabletSiteControlsDoor: View {
         })
     }
     var body: some View {
-        TabletDoor("Site Controls", mac: .sliderHorizontal2Square, id: "tablet.siteControls", size: size) {
+        TabletChromeButton("Site Controls", mac: .sliderHorizontal2Square, id: "tablet.siteControls", size: size) {
             if app.surfaces.menu == .plate { app.surfaces.closeMenu(); app.pageMenu.reset() }
             else { app.openPageMenu(); app.pageMenu.shown = true; app.pageMenu.page = .site }
         }
@@ -298,7 +298,7 @@ struct TabletWorkspaceDoors: View {
 struct TabletAllTabsDoor: View {
     @Environment(AppModel.self) private var app
     var body: some View {
-        TabletDoor("All Tabs", mac: .yabTabs, id: "tablet.tabs", size: Metrics.Tablet.allTabsMark) { TabStack.of(app).openGallery() }
+        TabletChromeButton("All Tabs", mac: .yabTabs, id: "tablet.tabs", size: Metrics.Tablet.allTabsMark) { TabStack.of(app).openGallery() }
             .disabled(app.browser.space.allTabs.isEmpty)
     }
 }
@@ -382,7 +382,7 @@ struct TabletPageBand: View {
                         Glyph(.crossSmall, size: Metrics.Tablet.doorMark).frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
                             .tabletHover().contentShape(Rectangle())
                     }
-                    .buttonStyle(TabletDoorPress())
+                    .buttonStyle(TabletChromeButtonPress())
                     .accessibilityLabel("Close Split").accessibilityIdentifier("tablet.close.\(tab.id)")
                 }
                 switch band.workspace {

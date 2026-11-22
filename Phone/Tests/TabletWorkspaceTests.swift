@@ -52,13 +52,13 @@ final class TabletWorkspaceTests: XCTestCase {
     /// there, or the band over the card; tabs across the top in a 46-point bar.
     func testChromePlanFollowsTheMacsLayouts() {
         let column = TabletChromePlan(strip: false, sidebarInView: true, addressBars: false)
-        XCTAssertTrue(column.plate); XCTAssertTrue(column.headerNav); XCTAssertFalse(column.band)
+        XCTAssertTrue(column.addressPlate); XCTAssertTrue(column.headerNav); XCTAssertFalse(column.band)
         let bar = TabletChromePlan(strip: false, sidebarInView: true, addressBars: true)
-        XCTAssertFalse(bar.plate); XCTAssertTrue(bar.band); XCTAssertTrue(bar.bandNav); XCTAssertFalse(bar.bandWorkspace)
+        XCTAssertFalse(bar.addressPlate); XCTAssertTrue(bar.band); XCTAssertTrue(bar.bandNav); XCTAssertFalse(bar.bandWorkspace)
         let away = TabletChromePlan(strip: false, sidebarInView: false, addressBars: false)
         XCTAssertTrue(away.band); XCTAssertTrue(away.bandNav); XCTAssertTrue(away.bandWorkspace, "nothing else holds the door and the tab buttons")
         let split = TabletChromePlan(strip: false, sidebarInView: true, addressBars: false, split: true)
-        XCTAssertFalse(split.plate, "each page of a split keeps its own band")
+        XCTAssertFalse(split.addressPlate, "each page of a split keeps its own band")
         XCTAssertTrue(split.bandNav); XCTAssertFalse(split.headerNav)
         let strip = TabletChromePlan(strip: true, sidebarInView: false, addressBars: false)
         XCTAssertTrue(strip.band); XCTAssertFalse(strip.bandNav); XCTAssertFalse(strip.bandWorkspace)

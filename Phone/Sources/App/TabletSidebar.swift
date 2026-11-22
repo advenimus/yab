@@ -22,7 +22,7 @@ struct TabletSidebar: View {
         VStack(spacing: 0) {
             // Away, its doors go: the band holds the same ones (TabletPageBand).
             if shown { TabletSidebarHeader(plan: plan).transition(.identity) } else { Color.clear.frame(height: Metrics.Tablet.header) }
-            if plan.plate {
+            if plan.addressPlate {
                 TabletAddressPlate()
                     .padding(.horizontal, Metrics.Tablet.inset)
                     .padding(.bottom, Metrics.Tablet.plateBelow)
