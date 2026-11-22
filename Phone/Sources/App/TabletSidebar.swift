@@ -25,7 +25,7 @@ struct TabletSidebar: View {
             if plan.plate {
                 TabletAddressPlate()
                     .padding(.horizontal, Metrics.Tablet.inset)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, Metrics.Tablet.plateBelow)
                     // Gone at once: the band takes the address as the sidebar leaves.
                     .transition(.identity)
             }
@@ -57,13 +57,13 @@ struct TabletSidebar: View {
         // (SpacePaging): half the finger's travel, a page at most, resisting
         // past the ends; let go moving it keeps on, held it settles nearest.
         .simultaneousGesture(
-            DragGesture(minimumDistance: 24)
+            DragGesture(minimumDistance: Metrics.Tablet.spaceSwipeStart)
                 .updating($drag) { value, state, _ in
-                    guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                    guard abs(value.translation.width) > abs(value.translation.height) * Metrics.Tablet.spaceSwipeSlant else { return }
                     state = Self.paged(value.translation.width, index: Int(index), count: pages.count, width: width)
                 }
                 .onEnded { value in
-                    guard abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                    guard abs(value.translation.width) > abs(value.translation.height) * Metrics.Tablet.spaceSwipeSlant else { return }
                     let moved = Self.paged(value.translation.width, index: Int(index), count: pages.count, width: width)
                     let speed = value.velocity.width * Metrics.Tablet.spacePull
                     let step: Int
@@ -95,8 +95,8 @@ struct TabletSidebar: View {
                               spacing: Metrics.Tablet.pinGap) {
                         ForEach(pins) { tab in
                             Button { select(tab, in: space) } label: {
-                                mark(tab, size: 24).frame(maxWidth: .infinity).frame(height: Metrics.Tablet.pin)
-                                    .background(Ink.surface.opacity(tab.id == space.current ? 0.95 : 0.5),
+                                mark(tab, size: Metrics.Tablet.pinMark).frame(maxWidth: .infinity).frame(height: Metrics.Tablet.pin)
+                                    .background(tab.id == space.current ? Ink.tabletPinFront : Ink.tabletPinGround,
                                                 in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
                                     .tabletHover()
                             }
@@ -104,14 +104,14 @@ struct TabletSidebar: View {
                             .accessibilityIdentifier("tablet.pin.\(tab.id)")
                             .modifier(TabHold(tab: tab, list: .pins))
                         }
-                    }.padding(.bottom, 12)
+                    }.padding(.bottom, Metrics.Tablet.pinsBelow)
                 }
                 ForEach(space.kept) { kept($0, in: space, depth: 0) }
                 if !space.today.isEmpty { clearLine(space) }
                 if front, pair.count == 2 { pairRow(space) }
                 ForEach(space.today.filter { (space.isPrivate || !$0.isPrivate) && !(front && pair.contains($0.id)) }) { row($0, in: space) }
             }
-            .padding(.horizontal, Metrics.Tablet.inset).padding(.top, 4)
+            .padding(.horizontal, Metrics.Tablet.inset).padding(.top, Metrics.Tablet.listTop)
         }
         .scrollIndicators(.hidden)
         .accessibilityElement(children: .contain)
@@ -130,16 +130,16 @@ struct TabletSidebar: View {
 
     /// The Mac's line between kept tabs and Today: thin, Clear at its end.
     private func clearLine(_ space: Space) -> some View {
-        HStack(spacing: 10) {
-            Rectangle().fill(Ink.primary.opacity(0.12)).frame(height: 0.5)
+        HStack(spacing: Metrics.Tablet.clearGap) {
+            Rectangle().fill(Ink.tabletClearRule).frame(height: Metrics.Tablet.clearRule)
             Button("Clear") { Task { @MainActor in await app.tabClear.clear(in: space.id) } }
-                .font(.system(size: 11)).foregroundStyle(Ink.secondary)
+                .font(.system(size: Metrics.Tablet.clearFont)).foregroundStyle(Ink.secondary)
                 .frame(minWidth: Metrics.touch, minHeight: Metrics.Tablet.clearLine)
                 .contentShape(Rectangle())
                 .hoverEffect(.highlight)
                 .accessibilityIdentifier("tablet.clear")
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, Metrics.Tablet.clearInset)
     }
 
     /// A tab's row: the Mac's 36-point ground inside a finger's 44.
@@ -152,9 +152,9 @@ struct TabletSidebar: View {
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Ink.primary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, Metrics.Tablet.rowInset)
             .frame(height: Metrics.Tablet.rowGround)
-            .background(Ink.surface.opacity(current ? 0.85 : 0),
+            .background(current ? Ink.tabletRowFront : .clear,
                         in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
             .tabletHover()
             .padding(.leading, CGFloat(depth) * 16)
@@ -173,14 +173,14 @@ struct TabletSidebar: View {
                     Button { select(tab, in: space) } label: {
                         HStack(spacing: Metrics.Tablet.pairPadding) {
                             mark(tab, size: Metrics.Tablet.pairIcon)
-                            Text(tab.short).font(.system(size: 12.5)).lineLimit(1).truncationMode(.tail)
+                            Text(tab.short).font(.system(size: Metrics.Tablet.labelFont)).lineLimit(1).truncationMode(.tail)
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(Ink.primary)
                         .padding(.horizontal, Metrics.Tablet.pairPadding)
                         .frame(maxWidth: .infinity)
                         .frame(height: Metrics.Tablet.rowGround - 2 * Metrics.Tablet.pairInset)
-                        .background(Ink.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Metrics.Tablet.pairRadius))
+                        .background(Ink.tabletPairChip, in: RoundedRectangle(cornerRadius: Metrics.Tablet.pairRadius))
                         // The Mac's chip, a finger's height to touch.
                         .frame(height: Metrics.Tablet.row)
                         .contentShape(Rectangle())
@@ -194,7 +194,7 @@ struct TabletSidebar: View {
             }
         }
         .padding(.horizontal, Metrics.Tablet.pairInset)
-        .background(Ink.surface.opacity(0.85), in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous)
+        .background(Ink.tabletRowFront, in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous)
             .inset(by: (Metrics.Tablet.row - Metrics.Tablet.rowGround) / 2))
         .accessibilityElement(children: .contain).accessibilityIdentifier("tablet.split.row")
     }
@@ -227,11 +227,11 @@ struct TabletSidebar: View {
     /// The Mac's foot: downloads, the spaces in the middle (the one in front
     /// in its color, the rest dimmed), and +.
     private var footer: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: Metrics.Tablet.footGap) {
             TabletDownloadsButton(active: shown, id: "tablet.downloads.sidebar")
             ScrollViewReader { scroll in
                 ScrollView(.horizontal) {
-                    HStack(spacing: 2) {
+                    HStack(spacing: Metrics.Tablet.footGap) {
                         ForEach(app.browser.spaces.filter { !$0.isPrivate }) { item in spaceButton(item).id(item.id) }
                     }
                     .frame(minWidth: max(0, width - 2 * (Metrics.touch + 2) - 12))
@@ -248,7 +248,7 @@ struct TabletSidebar: View {
                 }
         }
         .foregroundStyle(Ink.primary)
-        .padding(.horizontal, 6).padding(.vertical, 6)
+        .padding(.horizontal, Metrics.Tablet.footInset).padding(.vertical, Metrics.Tablet.footInset)
         .background(alignment: .top) { Rectangle().fill(Ink.primary.opacity(0.1)).frame(height: 0.5) }
         .onChange(of: app.browser.tab?.id) { _, _ in browseSpaces = false }
         .onChange(of: app.surfaces.chat) { _, _ in browseSpaces = false }
@@ -259,13 +259,13 @@ struct TabletSidebar: View {
         let current = item.id == space.id
         return Button { show(item) } label: {
             Group {
-                if item.emoji.isEmpty { Image(systemName: "circle.fill").font(.system(size: 9)) }
-                else { Text(item.emoji).font(.system(size: 17)) }
+                if item.emoji.isEmpty { Image(systemName: "circle.fill").font(.system(size: Metrics.Tablet.footDot)) }
+                else { Text(item.emoji).font(.system(size: Metrics.Tablet.footEmoji)) }
             }
             .saturation(current ? 1 : 0)
             .opacity(current ? 1 : Metrics.Tablet.dimmedSpace)
             .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
-            .background(Ink.surface.opacity(current ? 0.8 : 0),
+            .background(current ? Ink.tabletSpaceFront : .clear,
                         in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
             .tabletHover()
             .frame(width: Metrics.touch, height: Metrics.touch)

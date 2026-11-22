@@ -242,14 +242,9 @@ struct TabletGlyph: View {
 struct TabletSiteControls: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
-    @State private var contentHeight: CGFloat = 280
+    @State private var contentHeight: CGFloat = M.startHeight
 
-    // The desktop panel's 280-point width, 8-point inset, 28-point row marks,
-    // and 12.5/11.5-point type. Touch targets stay 44 points on iPad.
-    /// The system popover's corner (64 px on a 2x iPad, measured): its
-    /// plates' corners follow it, the popover's radius less their inset.
-    private static let popoverCorner: CGFloat = 32
-    private var wash: Color { Ink.primary.opacity(0.055) }
+    private typealias M = Metrics.Tablet.Site
     private func corners(_ minimum: CGFloat) -> ConcentricRectangle {
         ConcentricRectangle(corners: .concentric(minimum: .fixed(minimum)))
     }
@@ -261,13 +256,13 @@ struct TabletSiteControls: View {
                 else if app.pageMenu.page == .downloads { downloads }
                 else { main }
             }
-            .padding(8)
+            .padding(M.inset)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(width: TabletWorkspaceGeometry.siteWidth, height: min(480, max(44, contentHeight)))
+        .frame(width: TabletWorkspaceGeometry.siteWidth, height: min(M.maxHeight, max(Metrics.touch, contentHeight)))
         .background(Ink.surface)
-        .containerShape(.rect(cornerRadius: Self.popoverCorner, style: .continuous))
+        .containerShape(.rect(cornerRadius: M.popoverCorner, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("site.settings")
         .confirmationDialog("Clear data for this site?", isPresented: Binding(get: { app.pageMenu.confirmClear }, set: { app.pageMenu.confirmClear = $0 }), titleVisibility: .visible) {
@@ -278,7 +273,7 @@ struct TabletSiteControls: View {
 
     private var main: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: M.actionGap) {
                 action("Share", asset: "TabletShare", id: "plate.menu.share", run: app.pageMenuShare)
                 action("Find on Page", asset: "TabletFind", id: "plate.menu.find", run: app.pageMenuFind)
                     .disabled(app.currentPageState.isLoading)
@@ -287,9 +282,9 @@ struct TabletSiteControls: View {
                 action("Translate", asset: "TabletTranslate", id: "plate.menu.translate", run: app.pageMenuTranslate)
                     .disabled(app.browser.tab.flatMap { app.translation.page($0.id) } == nil)
             }
-            Text("This site").font(.system(size: 12, weight: .semibold))
-                .padding(.horizontal, 6).padding(.top, 12).padding(.bottom, 4)
-            VStack(spacing: 1) {
+            Text("This site").font(.system(size: M.headFont, weight: .semibold))
+                .padding(.horizontal, M.headInset).padding(.top, M.headTop).padding(.bottom, M.headBelow)
+            VStack(spacing: M.rowSpacing) {
                 if SettingsStore.shared.blocksAds, app.pages.shield?.trouble == nil {
                     Button { app.pageMenuBlocksAds(!app.pageBlocksAds) } label: {
                         row("Block ads and trackers", subtitle: app.pageBlocksAds ? "On" : "Off",
@@ -337,17 +332,17 @@ struct TabletSiteControls: View {
                 }
             }
             if let tab = app.browser.tab {
-                Divider().padding(.vertical, 6)
+                Divider().padding(.vertical, M.dividerGap)
                 HStack(spacing: 0) {
                     let secure = app.pages.connection(tab.id, fallback: tab.navigationURL).secure
                     Button { if secure { app.openCertificate() } } label: {
-                        HStack(spacing: 6) {
-                            TabletGlyph(secure ? "TabletLock" : "TabletUnlock", size: 14, color: secure ? Ink.primary : .red)
-                            Text(secure ? "Secure" : "Not secure").font(.system(size: 12, weight: .medium))
+                        HStack(spacing: M.connectionGap) {
+                            TabletGlyph(secure ? "TabletLock" : "TabletUnlock", size: M.smallGlyph, color: secure ? Ink.primary : .red)
+                            Text(secure ? "Secure" : "Not secure").font(.system(size: M.connectionFont, weight: .medium))
                         }
                         .foregroundStyle(secure ? Ink.primary : .red)
-                        .padding(.horizontal, 10).frame(height: 28)
-                        .background(wash, in: corners(8))
+                        .padding(.horizontal, M.connectionInset).frame(height: M.mark)
+                        .background(Ink.tabletWash, in: corners(M.smallRadius))
                         .frame(minHeight: Metrics.touch).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).accessibilityIdentifier("site.connection")
@@ -373,8 +368,8 @@ struct TabletSiteControls: View {
 
     /// Downloaded Here, or every file: the phone's Downloads page in the popover.
     private var downloads: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            back("site.downloads.back").padding(.horizontal, 6)
+        VStack(alignment: .leading, spacing: M.detailGap) {
+            back("site.downloads.back").padding(.horizontal, M.rowInset)
             DownloadsBody(ink: PageMenuInk(dark: app.pageIsPrivate || scheme == .dark),
                           host: app.pageMenu.downloadsHost, isPrivate: app.pageIsPrivate)
         }
@@ -383,9 +378,9 @@ struct TabletSiteControls: View {
     /// ‹ Site Controls, over a page one step deeper (downloads, the certificate).
     private func back(_ id: String) -> some View {
         Button { app.pageMenu.page = .site } label: {
-            HStack(spacing: 8) {
-                Glyph(mac: .yabBack, size: 14)
-                Text("Site Controls").font(.system(size: 12.5, weight: .medium))
+            HStack(spacing: M.backGap) {
+                Glyph(mac: .yabBack, size: M.backGlyph)
+                Text("Site Controls").font(.system(size: M.titleFont, weight: .medium))
                 Spacer(minLength: 0)
             }.frame(minHeight: Metrics.touch).contentShape(Rectangle())
         }
@@ -393,23 +388,23 @@ struct TabletSiteControls: View {
     }
 
     private func row(_ title: String, subtitle: String, asset: String, on: Bool = false) -> some View {
-        HStack(spacing: 10) {
-            TabletGlyph(asset, size: 15, color: on ? Ink.surface : Ink.secondary)
-                .frame(width: 28, height: 28)
-                .background(on ? Ink.primary : wash, in: Circle())
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
-                Text(subtitle).font(.system(size: 11.5)).foregroundStyle(Ink.secondary).lineLimit(2)
+        HStack(spacing: M.rowGap) {
+            TabletGlyph(asset, size: M.markGlyph, color: on ? Ink.surface : Ink.secondary)
+                .frame(width: M.mark, height: M.mark)
+                .background(on ? Ink.primary : Ink.tabletWash, in: Circle())
+            VStack(alignment: .leading, spacing: M.lineGap) {
+                Text(title).font(.system(size: M.titleFont, weight: .medium)).lineLimit(1)
+                Text(subtitle).font(.system(size: M.subtitleFont)).foregroundStyle(Ink.secondary).lineLimit(2)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: M.rowEnd)
         }
         .foregroundStyle(Ink.primary)
-        .frame(minHeight: Metrics.touch).padding(.horizontal, 6).contentShape(Rectangle())
+        .frame(minHeight: Metrics.touch).padding(.horizontal, M.rowInset).contentShape(Rectangle())
     }
 
     private func smallFace(_ asset: String) -> some View {
-        TabletGlyph(asset, size: 14, color: Ink.secondary).frame(width: 28, height: 28)
-            .background(wash, in: corners(8))
+        TabletGlyph(asset, size: M.smallGlyph, color: Ink.secondary).frame(width: M.mark, height: M.mark)
+            .background(Ink.tabletWash, in: corners(M.smallRadius))
             .frame(width: Metrics.touch, height: Metrics.touch).contentShape(Rectangle())
     }
     private func small(_ title: String, asset: String, id: String, run: @escaping () -> Void) -> some View {
@@ -418,34 +413,34 @@ struct TabletSiteControls: View {
     }
     private func action(_ title: String, asset: String, id: String, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            TabletGlyph(asset, size: 16).frame(maxWidth: .infinity).frame(height: Metrics.touch)
-                .background(wash, in: corners(12)).contentShape(Rectangle())
+            TabletGlyph(asset, size: M.actionMark).frame(maxWidth: .infinity).frame(height: Metrics.touch)
+                .background(Ink.tabletWash, in: corners(M.actionRadius)).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityLabel(title).accessibilityIdentifier(id)
     }
 
     private func certificate(_ tab: Tab) -> some View {
         let connection = app.pages.connection(tab.id, fallback: tab.navigationURL)
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: M.detailGap) {
             back("site.certificate.back")
             Text("The connection to \(app.siteHost(of: tab)) is encrypted, and its certificate is valid.")
-                .font(.system(size: 12.5)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: M.titleFont)).foregroundStyle(Ink.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 0) {
                 fact("Issued to", connection.subject ?? app.siteHost(of: tab))
                 if let issuer = connection.issuer { Divider(); fact("Issued by", issuer) }
                 if let expires = connection.expires { Divider(); fact("Valid until", expires.formatted(date: .abbreviated, time: .omitted)) }
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, M.rowInset)
         .accessibilityElement(children: .contain).accessibilityIdentifier("site.certificate")
     }
     private func fact(_ name: String, _ value: String) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: M.factGap) {
             Text(name).foregroundStyle(Ink.primary)
             Spacer(minLength: 0)
             Text(value).foregroundStyle(Ink.secondary).lineLimit(1).truncationMode(.middle)
         }
-        .font(.system(size: 12.5)).frame(minHeight: Metrics.touch)
+        .font(.system(size: M.titleFont)).frame(minHeight: Metrics.touch)
     }
 }
 

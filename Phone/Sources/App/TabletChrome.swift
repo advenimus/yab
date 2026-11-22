@@ -84,43 +84,19 @@ struct TabletBandPlan: Equatable {
     }
 }
 
-extension Metrics.Tablet {
-    /// The Mac's sidebar header (Metrics.strip) and its doors (SideBar).
-    static let header: CGFloat = 52
-    static let door: CGFloat = 36
-    static let doorRadius: CGFloat = 10
-    /// The Mac's address plate in the sidebar (SiteControls).
-    static let plate: CGFloat = 36
-    static let plateRadius: CGFloat = 10
-    static let plateFont: CGFloat = 12.5
-    /// The band's address, as the Mac's toolbar writes it.
-    static let bandAddressFont: CGFloat = 13
-    /// The band's doors by kind: Back, Forward and Reload; New Tab and All
-    /// Tabs (downloads beside them when shown); Site Controls.
-    static let bandNavigationDoors = 3
-    static let bandTabButtonDoors = 2
-    static let bandSiteControlsDoors = 1
-    /// The Mac's tab bar: its row, a tab, a pin (Design.swift Density).
-    static let strip: CGFloat = 46
-    static let stripTab: CGFloat = 34
-    static let stripTabWidth: CGFloat = 186
-    static let stripPin: CGFloat = 36
-    static let stripGap: CGFloat = 2
-}
-
 /// A door of the Mac's chrome: a mark on a plate that shows under a
 /// pointer or a press, a finger's target around it.
 struct TabletDoor: View {
     let title: String
     let mark: Image
     let id: String
-    var size: CGFloat = 15
+    var size: CGFloat = Metrics.Tablet.doorMark
     let action: () -> Void
 
-    init(_ title: String, mac: MacGlyph, id: String, size: CGFloat = 15, action: @escaping () -> Void) {
+    init(_ title: String, mac: MacGlyph, id: String, size: CGFloat = Metrics.Tablet.doorMark, action: @escaping () -> Void) {
         self.title = title; self.mark = Image(mac.rawValue); self.id = id; self.size = size; self.action = action
     }
-    init(_ title: String, asset: String, id: String, size: CGFloat = 17, action: @escaping () -> Void) {
+    init(_ title: String, asset: String, id: String, size: CGFloat = Metrics.Tablet.doorArt, action: @escaping () -> Void) {
         self.title = title; self.mark = Image(asset); self.id = id; self.size = size; self.action = action
     }
 
@@ -150,8 +126,8 @@ struct TabletDoorPress: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(enabled ? Ink.primary : Ink.secondary.opacity(0.5))
-            .background(Ink.primary.opacity(configuration.isPressed ? 0.1 : 0),
+            .foregroundStyle(enabled ? Ink.primary : Ink.tabletDisabled)
+            .background(configuration.isPressed ? Ink.tabletPressed : .clear,
                         in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
     }
 }
@@ -176,7 +152,7 @@ struct TabletNavigationDoors: View {
                 .disabled(!canGoBack)
             TabletDoor("Forward", mac: .yabForward, id: id("tablet.forward")) { act { app.pageMenuForward() } }
                 .disabled(!state.canGoForward)
-            TabletDoor(state.isLoading ? "Stop" : "Reload", mac: state.isLoading ? .yabStop : .yabReload, id: id("tablet.reload"), size: 16) {
+            TabletDoor(state.isLoading ? "Stop" : "Reload", mac: state.isLoading ? .yabStop : .yabReload, id: id("tablet.reload"), size: Metrics.Tablet.reloadMark) {
                 guard let target else { return }
                 if state.isLoading { app.pages.stop(target.id) } else { app.pages.reload(target.id) }
             }
@@ -206,7 +182,7 @@ struct TabletSidebarDoor: View {
     @Environment(AppModel.self) private var app
     private var preferences: TabletLayoutPreferences { app.workspace.preferences }
     var body: some View {
-        TabletDoor("Sidebar", asset: "TabletSidebar", id: "tablet.sidebar", size: 18) {
+        TabletDoor("Sidebar", asset: "TabletSidebar", id: "tablet.sidebar", size: Metrics.Tablet.sidebarMark) {
             if !preferences.tabsInSidebar {
                 preferences.tabsInSidebar = true
                 preferences.sidebarShown = true
@@ -237,7 +213,7 @@ struct TabletSidebarHeader: View {
             Spacer(minLength: 0)
             if plan.headerNav { TabletNavigationDoors() }
         }
-        .padding(.horizontal, Metrics.Tablet.inset - 4)
+        .padding(.horizontal, Metrics.Tablet.headerInset)
         .frame(height: Metrics.Tablet.header)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tablet.sidebar.header")
@@ -247,7 +223,7 @@ struct TabletSidebarHeader: View {
 /// Opens and closes Site Controls in its popover from wherever it stands.
 struct TabletSiteControlsDoor: View {
     @Environment(AppModel.self) private var app
-    var size: CGFloat = 15
+    var size: CGFloat = Metrics.Tablet.doorMark
     private var open: Binding<Bool> {
         Binding(get: { app.surfaces.menu == .plate }, set: { open in
             if !open { app.surfaces.closeMenu(); app.pageMenu.reset() }
@@ -274,10 +250,10 @@ struct TabletAddressPlate: View {
     var body: some View {
         HStack(spacing: 0) {
             Button { app.surfaces.openField(.address) } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Metrics.Tablet.plateGap) {
                     if app.pages.connection(app.browser.tab?.id ?? "", fallback: app.browser.tab?.navigationURL).secure == false,
                        app.browser.tab != nil {
-                        TabletGlyph("TabletUnlock", size: 12, color: .red)
+                        TabletGlyph("TabletUnlock", size: Metrics.Tablet.plateLock, color: .red)
                     }
                     Text(host.isEmpty ? "Search or enter address" : host)
                         .font(.system(size: Metrics.Tablet.plateFont, weight: .medium))
@@ -285,7 +261,7 @@ struct TabletAddressPlate: View {
                         .lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 0)
                 }
-                .padding(.leading, 12)
+                .padding(.leading, Metrics.Tablet.plateInset)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -293,10 +269,10 @@ struct TabletAddressPlate: View {
             .accessibilityLabel("Search or enter address")
             .accessibilityValue(app.browser.tab?.address ?? "")
             .accessibilityIdentifier("tablet.address")
-            TabletSiteControlsDoor(size: 14)
+            TabletSiteControlsDoor(size: Metrics.Tablet.plateDoorMark)
         }
         .frame(height: Metrics.Tablet.plate)
-        .background(Ink.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: Metrics.Tablet.plateRadius, style: .continuous))
+        .background(Ink.tabletWash, in: RoundedRectangle(cornerRadius: Metrics.Tablet.plateRadius, style: .continuous))
         .hoverEffect(.highlight)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tablet.addressPlate")
@@ -322,7 +298,7 @@ struct TabletWorkspaceDoors: View {
 struct TabletAllTabsDoor: View {
     @Environment(AppModel.self) private var app
     var body: some View {
-        TabletDoor("All Tabs", mac: .yabTabs, id: "tablet.tabs", size: 17) { TabStack.of(app).openGallery() }
+        TabletDoor("All Tabs", mac: .yabTabs, id: "tablet.tabs", size: Metrics.Tablet.allTabsMark) { TabStack.of(app).openGallery() }
             .disabled(app.browser.space.allTabs.isEmpty)
     }
 }
@@ -364,7 +340,7 @@ struct TabletNewTabMenu: View {
                     .accessibilityIdentifier("tablet.menu.spaces")
             }
         } label: {
-            Glyph(.plusMedium, size: 17)
+            Glyph(.plusMedium, size: Metrics.Tablet.newTabMark)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
                 .tabletHover()
                 .contentShape(Rectangle())
@@ -403,7 +379,7 @@ struct TabletPageBand: View {
                 if band.splitMenu { splitMenu }
                 if band.close, let tab {
                     Button { app.closeWorkspacePage(tab.id) } label: {
-                        Glyph(.crossSmall, size: 15).frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
+                        Glyph(.crossSmall, size: Metrics.Tablet.doorMark).frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
                             .tabletHover().contentShape(Rectangle())
                     }
                     .buttonStyle(TabletDoorPress())
@@ -419,8 +395,8 @@ struct TabletPageBand: View {
         }
         .padding(.horizontal, Metrics.Tablet.bandInset)
         .frame(height: Metrics.Tablet.paneBar)
-        .background(Ink.surface.opacity(0.92))
-        .overlay(alignment: .bottom) { Rectangle().fill(Ink.primary.opacity(0.08)).frame(height: 1) }
+        .background(Ink.tabletBand)
+        .overlay(alignment: .bottom) { Rectangle().fill(Ink.tabletRule).frame(height: Metrics.Tablet.bandRule) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tablet.addressBar.\(name)")
         .accessibilityValue(focused ? "active" : "inactive")
@@ -453,7 +429,7 @@ extension TabletPageBand {
             Button("Separate Split View") { app.workspace.fullSpread() }
             Button("Close Split") { if let tab { app.closeWorkspacePage(tab.id) } }
         } label: {
-            TabletGlyph("TabletSplitView", size: 16)
+            TabletGlyph("TabletSplitView", size: Metrics.Tablet.splitMark)
                 .frame(width: Metrics.Tablet.door, height: Metrics.Tablet.door)
                 .tabletHover()
                 .contentShape(Rectangle())
@@ -473,7 +449,7 @@ struct TabletTabStrip: View {
     }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Metrics.Tablet.stripSpacing) {
             HStack(spacing: 0) {
                 TabletSidebarDoor()
                 TabletNavigationDoors()
@@ -485,7 +461,7 @@ struct TabletTabStrip: View {
                         ForEach(app.sync.pins(in: space)) { pin($0) }
                         ForEach(tabs) { tab($0).id($0.id) }
                     }
-                    .padding(.horizontal, 2)
+                    .padding(.horizontal, Metrics.Tablet.stripScrollInset)
                 }
                 .scrollIndicators(.hidden)
                 .onChange(of: app.browser.tab?.id, initial: true) { _, id in
@@ -497,7 +473,7 @@ struct TabletTabStrip: View {
             TabletDownloadsButton(active: true, id: "tablet.downloads")
             TabletAllTabsDoor()
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, Metrics.Tablet.stripInset)
         .frame(height: Metrics.Tablet.strip)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("tablet.strip")
@@ -511,14 +487,14 @@ struct TabletTabStrip: View {
                 }
             }
         } label: {
-            HStack(spacing: 6) {
-                if !space.emoji.isEmpty { Text(space.emoji).font(.system(size: 15)) }
-                Text(space.name).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+            HStack(spacing: Metrics.Tablet.stripSpacing) {
+                if !space.emoji.isEmpty { Text(space.emoji).font(.system(size: Metrics.Tablet.stripEmoji)) }
+                Text(space.name).font(.system(size: Metrics.Tablet.labelFont, weight: .medium)).lineLimit(1)
             }
             .foregroundStyle(Ink.primary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, Metrics.Tablet.stripTabInset)
             .frame(height: Metrics.Tablet.stripTab)
-            .background(Ink.primary.opacity(0.055), in: Capsule())
+            .background(Ink.tabletWash, in: Capsule())
             .contentShape(.hoverEffect, Capsule())
             .hoverEffect(.highlight)
         }
@@ -532,9 +508,9 @@ struct TabletTabStrip: View {
 
     private func pin(_ tab: Tab) -> some View {
         Button { select(tab) } label: {
-            Favicon(icon: tab.icon, host: tab.addressHost, size: 17, url: tab.navigationURL, isPrivate: tab.isPrivate, mark: tab.customMark)
+            Favicon(icon: tab.icon, host: tab.addressHost, size: Metrics.Tablet.stripPinIcon, url: tab.navigationURL, isPrivate: tab.isPrivate, mark: tab.customMark)
                 .frame(width: Metrics.Tablet.stripPin, height: Metrics.Tablet.stripTab)
-                .background(Ink.primary.opacity(tab.id == space.current ? 0.09 : 0.04),
+                .background(tab.id == space.current ? Ink.tabletSelected : Ink.tabletPinRest,
                             in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
                 .tabletHover()
         }
@@ -548,15 +524,15 @@ struct TabletTabStrip: View {
     private func tab(_ tab: Tab) -> some View {
         let current = tab.id == space.current
         return Button { select(tab) } label: {
-            HStack(spacing: 8) {
-                Favicon(icon: tab.icon, host: tab.addressHost, size: 15, url: tab.navigationURL, isPrivate: tab.isPrivate, mark: tab.customMark)
-                Text(tab.short).font(.system(size: 12.5)).lineLimit(1).truncationMode(.tail)
+            HStack(spacing: Metrics.Tablet.stripTabGap) {
+                Favicon(icon: tab.icon, host: tab.addressHost, size: Metrics.Tablet.stripTabIcon, url: tab.navigationURL, isPrivate: tab.isPrivate, mark: tab.customMark)
+                Text(tab.short).font(.system(size: Metrics.Tablet.labelFont)).lineLimit(1).truncationMode(.tail)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Ink.primary)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, Metrics.Tablet.stripTabInset)
             .frame(width: Metrics.Tablet.stripTabWidth, height: Metrics.Tablet.stripTab)
-            .background(Ink.primary.opacity(current ? 0.09 : 0), in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
+            .background(current ? Ink.tabletSelected : .clear, in: RoundedRectangle(cornerRadius: Metrics.Tablet.doorRadius, style: .continuous))
             .tabletHover()
             .contentShape(Rectangle())
         }
