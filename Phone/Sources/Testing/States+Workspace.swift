@@ -39,6 +39,13 @@ extension StateCatalog {
             app.browser.createSpace(name: "Empty", emoji: "🌱", look: SpaceLook(color: RGB(168, 195, 160)))
             app.workspace.preferences.sidebarShown = false
         },
+        NamedState("tablet.site.desktop", "iPad: desktop site", "Site Controls: Desktop site On, as every site is on an iPad until it is asked for as a mobile one.") { app in
+            openSiteControls(app)
+        },
+        NamedState("tablet.site.mobile", "iPad: mobile site", "Site Controls for a site asked for as a mobile one: Desktop site Off, the page in its phone layout.") { app in
+            if let tab = app.browser.tab { app.siteSettings.setVersion(.mobile, for: app.siteHost(of: tab), isPrivate: false) }
+            openSiteControls(app)
+        },
         NamedState("tablet.split.narrow", "iPad: narrow split pane", "Two pages, the sidebar away, the focused one at the 320-point minimum: its address keeps room, + holds the tab buttons.") { app in
             await StateCatalog.turn(.landscape)
             app.workspace.preferences.sidebarShown = false
@@ -248,5 +255,14 @@ private final class DuoRetirementProbe: NSObject {
                 try? data.write(to: folder.appendingPathComponent("duo-retirement.json"), options: .atomic)
             }
         }
+    }
+}
+
+extension StateCatalog {
+    /// Site Controls in its popover, as its door in the sidebar or band opens it.
+    @MainActor static func openSiteControls(_ app: AppModel) {
+        app.openPageMenu()
+        app.pageMenu.shown = true
+        app.pageMenu.page = .site
     }
 }
